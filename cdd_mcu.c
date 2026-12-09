@@ -623,11 +623,17 @@ static void run_command(cdd_mcu *context)
 	//does (0x0D, 0x0C); the disc itself is changed through the frontend.
 	case CMD_DOOR_OPEN:
 		dprintf("CDD CMD: DOOR OPEN\n");
-		cdd_mcu_open_tray(context);
+		if (context->status != DS_DOOR_OPEN) {
+			cdd_mcu_open_tray(context);
+		}
 		break;
 	case CMD_DOOR_CLOSE:
 		dprintf("CDD CMD: DOOR CLOSE\n");
-		cdd_mcu_close_tray(context);
+		//the BIOS closes the tray after a reset whether it is open or not;
+		//closing a closed one does nothing, the TOC already read stays
+		if (context->status == DS_DOOR_OPEN) {
+			cdd_mcu_close_tray(context);
+		}
 		break;
 	default:
 		dprintf("CDD CMD: Unimplemented(%d)\n", context->cmd_buffer.cmd_type);
