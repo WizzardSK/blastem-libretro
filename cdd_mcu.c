@@ -68,6 +68,7 @@ void cdd_mcu_init(cdd_mcu *context, system_media *media)
 //door until it is closed again.
 void cdd_mcu_open_tray(cdd_mcu *context)
 {
+	fprintf(stderr, "CDDDBG open_tray status %d\n", context->status);
 	context->status = DS_DOOR_OPEN;
 	context->error_status = DS_STOP;
 	context->seeking = 0;
@@ -81,6 +82,7 @@ void cdd_mcu_open_tray(cdd_mcu *context)
 //next one sees it arrive.
 void cdd_mcu_close_tray(cdd_mcu *context)
 {
+	fprintf(stderr, "CDDDBG close_tray status %d\n", context->status);
 	context->head_pba = 0;
 	context->seek_pba = 0;
 	context->pause_pba = 0;
@@ -622,13 +624,13 @@ static void run_command(cdd_mcu *context)
 	//closes it before it reads the disc that is in now, as Genesis Plus GX
 	//does (0x0D, 0x0C); the disc itself is changed through the frontend.
 	case CMD_DOOR_OPEN:
-		dprintf("CDD CMD: DOOR OPEN\n");
+		fprintf(stderr, "CDDDBG DOOR OPEN status %d\n", context->status);
 		if (context->status != DS_DOOR_OPEN) {
 			cdd_mcu_open_tray(context);
 		}
 		break;
 	case CMD_DOOR_CLOSE:
-		dprintf("CDD CMD: DOOR CLOSE\n");
+		fprintf(stderr, "CDDDBG DOOR CLOSE status %d\n", context->status);
 		//the BIOS closes the tray after a reset whether it is open or not;
 		//closing a closed one does nothing, the TOC already read stays
 		if (context->status == DS_DOOR_OPEN) {
