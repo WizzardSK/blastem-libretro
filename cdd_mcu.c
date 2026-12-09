@@ -442,6 +442,14 @@ static void run_command(cdd_mcu *context)
 		return;
 	}
 	context->first_cmd_received = 1;
+	if (context->cmd_buffer.cmd_type != CMD_NOP) {
+		static int last_cmd = -1, last_st = -1, last_fmt = -1;
+		int fmt = context->cmd_buffer.cmd_type == CMD_REPORT_REQUEST ? context->cmd_buffer.b.format.status_type : -1;
+		if (context->cmd_buffer.cmd_type != last_cmd || (int)context->status != last_st || fmt != last_fmt) {
+			fprintf(stderr, "CDDDBG cmd %d fmt %d status %d toc %d\n", context->cmd_buffer.cmd_type, fmt, context->status, context->toc_valid);
+			last_cmd = context->cmd_buffer.cmd_type; last_st = context->status; last_fmt = fmt;
+		}
+	}
 	switch (context->cmd_buffer.cmd_type)
 	{
 	case CMD_NOP:
