@@ -63,6 +63,36 @@ void cdd_mcu_init(cdd_mcu *context, system_media *media)
 	context->current_subcode_dest = 0;
 }
 
+//Disc swap (the libretro frontend's disk control): opening the tray stops
+//whatever the drive was doing and drops the TOC; the drive reports an open
+//door until it is closed again.
+void cdd_mcu_open_tray(cdd_mcu *context)
+{
+	context->status = DS_DOOR_OPEN;
+	context->error_status = DS_STOP;
+	context->seeking = 0;
+	context->coarse_seek = 0;
+	context->toc_valid = 0;
+}
+
+//The tray closed over the disc context->media now holds, or over none: the
+//drive starts over from the lead-in and reads the new disc's TOC, as it does
+//at power-on, so the BIOS finds a different disc and a game asking for its
+//next one sees it arrive.
+void cdd_mcu_close_tray(cdd_mcu *context)
+{
+	context->head_pba = 0;
+	context->seek_pba = 0;
+	context->pause_pba = 0;
+	context->seeking = 0;
+	context->coarse_seek = 0;
+	context->toc_valid = 0;
+	context->error_status = DS_STOP;
+	context->requested_format = SF_NOTREADY;
+	context->status = context->media && context->media->type == MEDIA_CDROM && context->media->num_tracks
+		? DS_TOC_READ : DS_NO_DISC;
+}
+
 enum {
 	GAO_CDD_CTRL,
 	GAO_CDD_STATUS,
@@ -323,6 +353,12 @@ static void update_status(cdd_mcu *context, uint16_t *gate_array)
 			}
 			break;
 		case SF_TOCT:
+			if (context->status == DS_DOOR_OPEN) {
+				//no disc to read a TOC from while the tray is open
+				context->error_status = DS_CMD_ERROR;
+				context->requested_format = SF_ABSOLUTE;
+				break;
+			}
 			if (context->toc_valid) {
 				context->status_buffer.b.toct.first_track_high = 0;
 				context->status_buffer.b.toct.first_track_low = 1;
@@ -482,7 +518,7 @@ static void run_command(cdd_mcu *context)
 		case SF_TOCN:
 			context->requested_track = context->cmd_buffer.b.format.track_high * 10;
 			context->requested_track += context->cmd_buffer.b.format.track_low;
-			if (!context->media || context->requested_track > context->media->num_tracks) {
+			if (!context->media || context->status == DS_DOOR_OPEN || context->requested_track > context->media->num_tracks) {
 				context->requested_format = SF_ABSOLUTE;
 				context->error_status = DS_CMD_ERROR;
 				break;

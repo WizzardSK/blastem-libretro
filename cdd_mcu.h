@@ -168,6 +168,8 @@ typedef struct {
 } cdd_mcu;
 
 void cdd_mcu_init(cdd_mcu *context, system_media *media);
+void cdd_mcu_open_tray(cdd_mcu *context);
+void cdd_mcu_close_tray(cdd_mcu *context);
 void cdd_mcu_run(cdd_mcu *context, uint32_t cycle, uint16_t *gate_array, lc8951 *cdc, cdd_fader *fader);
 void cdd_hock_enabled(cdd_mcu *context);
 void cdd_hock_disabled(cdd_mcu *context);
