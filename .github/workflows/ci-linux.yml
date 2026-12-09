@@ -1,16 +1,37 @@
-name: ci linux aarch64
+name: ci test builds
 on:
   push:
     branches: [ci-disk-control]
   workflow_dispatch:
 jobs:
-  build:
-    runs-on: ubuntu-22.04-arm
+  linux:
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-22.04-arm, arch: aarch64 }
+          - { runner: ubuntu-22.04, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3 build-essential
       - run: make -f Makefile.libretro -j4
       - uses: actions/upload-artifact@v4
         with:
-          name: blastem_libretro-linux-aarch64
+          name: blastem_libretro-linux-${{ matrix.arch }}
           path: blastem_libretro.so
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: make python mingw-w64-x86_64-gcc
+      - run: make -f Makefile.libretro -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blastem_libretro-windows-x86_64
+          path: blastem_libretro.dll
