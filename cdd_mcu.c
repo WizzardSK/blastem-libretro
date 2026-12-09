@@ -76,9 +76,10 @@ void cdd_mcu_open_tray(cdd_mcu *context)
 }
 
 //The tray closed over the disc context->media now holds, or over none: the
-//drive starts over from the lead-in and reads the new disc's TOC, as it does
-//at power-on, so the BIOS finds a different disc and a game asking for its
-//next one sees it arrive.
+//drive is back where it is at power-on, stopped at the lead-in with no TOC
+//read, and the BIOS asks for the TOC as it does then, which finds the new
+//disc or none (DS_NO_DISC). A drive already reading the TOC was taken for a
+//changing state by the BIOS, which then reported no disc.
 void cdd_mcu_close_tray(cdd_mcu *context)
 {
 	context->head_pba = 0;
@@ -89,8 +90,7 @@ void cdd_mcu_close_tray(cdd_mcu *context)
 	context->toc_valid = 0;
 	context->error_status = DS_STOP;
 	context->requested_format = SF_NOTREADY;
-	context->status = context->media && context->media->type == MEDIA_CDROM && context->media->num_tracks
-		? DS_TOC_READ : DS_NO_DISC;
+	context->status = DS_STOP;
 }
 
 enum {
