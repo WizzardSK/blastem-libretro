@@ -617,6 +617,18 @@ static void run_command(cdd_mcu *context)
 		}
 		context->status = DS_TRACKING;
 		break;
+	//The BIOS opens the tray itself (a Model 1's motorized one) when a game
+	//asks for another disc or the player presses RESET with no disc in, and
+	//closes it before it reads the disc that is in now, as Genesis Plus GX
+	//does (0x0D, 0x0C); the disc itself is changed through the frontend.
+	case CMD_DOOR_OPEN:
+		dprintf("CDD CMD: DOOR OPEN\n");
+		cdd_mcu_open_tray(context);
+		break;
+	case CMD_DOOR_CLOSE:
+		dprintf("CDD CMD: DOOR CLOSE\n");
+		cdd_mcu_close_tray(context);
+		break;
 	default:
 		dprintf("CDD CMD: Unimplemented(%d)\n", context->cmd_buffer.cmd_type);
 	}
