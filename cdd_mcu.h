@@ -165,6 +165,11 @@ typedef struct {
 	uint8_t       first_cmd_received;
 	uint8_t       seeking;
 	uint8_t       in_fake_pregap;
+	//disc swap: the frontend took the disc out while the tray was open, so
+	//closing it reads a new disc (cdd_mcu_close_tray); a tray only the BIOS
+	//opened and closed keeps the disc and the TOC read before
+	uint8_t       tray_disc_changed;
+	uint8_t       tray_toc_valid;
 } cdd_mcu;
 
 void cdd_mcu_init(cdd_mcu *context, system_media *media);

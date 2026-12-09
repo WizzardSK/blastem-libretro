@@ -68,6 +68,7 @@ void cdd_mcu_init(cdd_mcu *context, system_media *media)
 //door until it is closed again.
 void cdd_mcu_open_tray(cdd_mcu *context)
 {
+	context->tray_disc_changed = 1;
 	context->status = DS_DOOR_OPEN;
 	context->error_status = DS_STOP;
 	context->seeking = 0;
@@ -81,6 +82,7 @@ void cdd_mcu_open_tray(cdd_mcu *context)
 //next one sees it arrive.
 void cdd_mcu_close_tray(cdd_mcu *context)
 {
+	context->tray_disc_changed = 0;
 	context->head_pba = 0;
 	context->seek_pba = 0;
 	context->pause_pba = 0;
@@ -616,6 +618,34 @@ static void run_command(cdd_mcu *context)
 			context->seeking = 1;
 		}
 		context->status = DS_TRACKING;
+		break;
+	//The BIOS opens the tray itself (a Model 1's motorized one) after a reset
+	//and when a game asks for another disc, and closes it when the player
+	//presses START (0x0D, 0x0C, as in Genesis Plus GX). The disc is changed
+	//through the frontend meanwhile; one that was not changed stays with its
+	//TOC, and the drive stops, as it does when the tray is never opened.
+	case CMD_DOOR_OPEN:
+		dprintf("CDD CMD: DOOR OPEN\n");
+		if (context->status != DS_DOOR_OPEN) {
+			context->tray_toc_valid = context->toc_valid;
+			context->status = DS_DOOR_OPEN;
+			context->error_status = DS_STOP;
+			context->seeking = 0;
+			context->coarse_seek = 0;
+			context->toc_valid = 0;
+			context->tray_disc_changed = 0;
+		}
+		break;
+	case CMD_DOOR_CLOSE:
+		dprintf("CDD CMD: DOOR CLOSE\n");
+		if (context->status == DS_DOOR_OPEN) {
+			if (context->tray_disc_changed) {
+				cdd_mcu_close_tray(context);
+			} else {
+				context->toc_valid = context->tray_toc_valid;
+				context->status = DS_STOP;
+			}
+		}
 		break;
 	default:
 		dprintf("CDD CMD: Unimplemented(%d)\n", context->cmd_buffer.cmd_type);
